@@ -9,6 +9,8 @@
  * In production, use company sign-in (SSO + MFA) and a server-side workflow.
  */
 
+var DOC = this;   // reference to this PDF form (used by all functions)
+
 // ─────────────────────────────────────────────
 // 1. SETTINGS: edit these
 // ─────────────────────────────────────────────
@@ -41,7 +43,7 @@ var CFG = {
 // ─────────────────────────────────────────────
 // 2. HELPERS
 // ─────────────────────────────────────────────
-function f(name) { return this.getField(name); }
+function f(name) { return DOC.getField(name); }
 function now() { return util.printd("dd/mm/yyyy HH:MM", new Date()); }
 
 function askPassword(who) {
@@ -60,14 +62,14 @@ function askPassword(who) {
 
 function lockFields(names) {
   for (var i = 0; i < names.length; i++) {
-    var fld = this.getField(names[i]);
+    var fld = DOC.getField(names[i]);
     if (fld) fld.readonly = true;
   }
 }
 
 function sendTo(to, cc, subject, msg) {
   // Opens the default mail app (e.g. Outlook) with this PDF attached
-  this.mailDoc({ bUI: true, cTo: to, cCc: cc, cSubject: subject, cMsg: msg });
+  DOC.mailDoc({ bUI: true, cTo: to, cCc: cc, cSubject: subject, cMsg: msg });
 }
 
 // ─────────────────────────────────────────────
@@ -75,7 +77,7 @@ function sendTo(to, cc, subject, msg) {
 // ─────────────────────────────────────────────
 function initForm() {
   var m = f("Manager");
-  if (m && m.numItems === 0) m.setItems(CFG.managers);
+  if (m && m.numItems <= 1) m.setItems(CFG.managers);
   if (!f("Stage").value) f("Stage").value = "DRAFT";
   updateSubmitButton();
 }
@@ -85,13 +87,14 @@ function initForm() {
 // ─────────────────────────────────────────────
 function calcDays() {
   var s = f("StartDate").value, e = f("EndDate").value;
-  if (!s || !e) { f("TotalDays").value = ""; return; }
+  if (!s || !e) { f("TotalDays").value = ""; updateSubmitButton(); return; }
 
   var d1 = util.scand(CFG.dateFormat, s);
   var d2 = util.scand(CFG.dateFormat, e);
   if (!d1 || !d2 || d2 < d1) {
     app.alert("End date must be after start date\nتاريخ النهاية يجب أن يكون بعد البداية", 1);
     f("TotalDays").value = "";
+    updateSubmitButton();
     return;
   }
 
@@ -114,7 +117,7 @@ function isComplete() {
     var v = f(CFG.required[i]).value;
     if (v === "" || v === null) return false;
   }
-  return f("TotalDays").value > 0;
+  return Number(f("TotalDays").value) > 0;
 }
 
 function updateSubmitButton() {
